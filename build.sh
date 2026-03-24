@@ -1,7 +1,7 @@
 #!/bin/bash
 # ohm os build script
 # builds a complete bootable linux system from scratch
-# run on any x86_64 linux with: sudo ./build.sh
+# runs on any linux: x86_64 native or arm64 (rpi4) via cross-compile
 
 set -euo pipefail
 
@@ -14,19 +14,59 @@ VOID_REPO="https://repo-default.voidlinux.org/current"
 IMG_FILE="$(pwd)/ohm-os.img"
 IMG_SIZE="16G"  # rootfs partition on 128gb ssd (rest for swap + efi)
 
+# ---------- cross-compile detection ----------
+HOST_ARCH="$(uname -m)"
+if [[ "$HOST_ARCH" != "x86_64" ]]; then
+    CROSS=1
+    CROSS_COMPILE="x86_64-linux-gnu-"
+    KERNEL_MAKE_ARGS="ARCH=x86_64 CROSS_COMPILE=$CROSS_COMPILE"
+else
+    CROSS=0
+    CROSS_COMPILE=""
+    KERNEL_MAKE_ARGS=""
+fi
+
 # colors
 RED='\033[0;31m'
 GRN='\033[0;32m'
 DIM='\033[0;90m'
+YEL='\033[0;33m'
 RST='\033[0m'
 
 log() { echo -e "${GRN}[ohm-os]${RST} $1"; }
 dim() { echo -e "${DIM}$1${RST}"; }
+warn() { echo -e "${YEL}[warn]${RST} $1"; }
 die() { echo -e "${RED}[error]${RST} $1"; exit 1; }
 
 # ---------- preflight ----------
 [[ $EUID -eq 0 ]] || die "run as root: sudo ./build.sh"
 command -v xbps-install >/dev/null 2>&1 || NEED_XBPS=1
+
+if [[ "$CROSS" -eq 1 ]]; then
+    log "cross-compiling from $HOST_ARCH → x86_64"
+    # check for cross-compiler
+    if ! command -v x86_64-linux-gnu-gcc &>/dev/null; then
+        log "installing cross-compiler toolchain..."
+        if command -v apt-get &>/dev/null; then
+            apt-get update && apt-get install -y gcc-x86-64-linux-gnu binutils-x86-64-linux-gnu
+        elif command -v xbps-install &>/dev/null; then
+            xbps-install -Sy cross-x86_64-linux-gnu
+        else
+            die "install x86_64-linux-gnu-gcc cross-compiler manually"
+        fi
+    fi
+    log "cross-compiler: $(x86_64-linux-gnu-gcc --version | head -1)"
+
+    # rpi4 4gb: enable zram swap if not already on
+    if [[ "$(free -m | awk '/Mem:/{print $2}')" -lt 6000 ]]; then
+        warn "low ram detected — enabling 4gb zram swap for kernel build"
+        if ! swapon --show | grep -q zram; then
+            modprobe zram num_devices=1 2>/dev/null || true
+            echo $((4 * 1024 * 1024 * 1024)) > /sys/block/zram0/disksize 2>/dev/null || true
+            mkswap /dev/zram0 2>/dev/null && swapon /dev/zram0 2>/dev/null || true
+        fi
+    fi
+fi
 
 mkdir -p "$WORK"
 
@@ -46,8 +86,16 @@ build_kernel() {
     cd "linux-$KERNEL_VER"
     cp ../../kernel/hp245g5.config .config
 
-    log "compiling kernel (this takes 15-30 min on modern hardware)..."
-    make -j"$(nproc)" bzImage modules
+    if [[ "$CROSS" -eq 1 ]]; then
+        log "cross-compiling kernel (rpi4: ~2-3 hours, grab coffee)..."
+        # use nproc but cap at 3 on rpi to avoid oom
+        JOBS=$(( $(nproc) < 3 ? $(nproc) : 3 ))
+    else
+        log "compiling kernel (15-30 min on modern hardware)..."
+        JOBS="$(nproc)"
+    fi
+
+    make $KERNEL_MAKE_ARGS -j"$JOBS" bzImage modules
 
     log "kernel built: arch/x86/boot/bzImage"
 }
@@ -203,7 +251,7 @@ install_kernel() {
     cd "$WORK/linux-$KERNEL_VER"
 
     # install modules
-    make INSTALL_MOD_PATH="$ROOTFS" modules_install
+    make $KERNEL_MAKE_ARGS INSTALL_MOD_PATH="$ROOTFS" modules_install
 
     # install kernel
     mkdir -p "$ROOTFS/boot"
@@ -438,6 +486,7 @@ ENTRY
 log "ohm os build system"
 log "target: hp 245 g5 (amd a6-7310, 8gb ram)"
 log "storage: 128gb ssd (root) + 500gb hdd (home)"
+log "host: $HOST_ARCH $(if [[ $CROSS -eq 1 ]]; then echo '(cross-compiling)'; else echo '(native)'; fi)"
 dim "---"
 
 build_kernel
