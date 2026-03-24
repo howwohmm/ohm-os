@@ -1,0 +1,137 @@
+# ohm os — sway config
+# quiet dark: bg #262626, text #d4d4d4
+
+set $mod Mod4
+set $term foot
+set $menu wofi --show run
+
+# ---------- display ----------
+output * bg #262626 solid_color
+output eDP-1 resolution 1366x768 position 0,0
+
+# ---------- input ----------
+input type:touchpad {
+    tap enabled
+    natural_scroll enabled
+    dwt enabled
+}
+
+input type:keyboard {
+    xkb_options caps:escape
+}
+
+# ---------- workspaces ----------
+set $ws1 "1:code"
+set $ws2 "2:notes"
+set $ws3 "3:web"
+
+# assign apps to workspaces
+assign [app_id="foot"] $ws1
+assign [class="obsidian"] $ws2
+assign [app_id="firefox"] $ws3
+
+# ---------- keybinds ----------
+bindsym $mod+Return exec $term
+bindsym $mod+q kill
+bindsym $mod+d exec $menu
+bindsym $mod+Shift+e exec swaymsg exit
+bindsym $mod+Shift+r reload
+
+# focus
+bindsym $mod+h focus left
+bindsym $mod+j focus down
+bindsym $mod+k focus up
+bindsym $mod+l focus right
+
+# move
+bindsym $mod+Shift+h move left
+bindsym $mod+Shift+j move down
+bindsym $mod+Shift+k move up
+bindsym $mod+Shift+l move right
+
+# workspaces
+bindsym $mod+1 workspace $ws1
+bindsym $mod+2 workspace $ws2
+bindsym $mod+3 workspace $ws3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+
+bindsym $mod+Shift+1 move container to workspace $ws1
+bindsym $mod+Shift+2 move container to workspace $ws2
+bindsym $mod+Shift+3 move container to workspace $ws3
+
+# layout
+bindsym $mod+f fullscreen toggle
+bindsym $mod+v splitv
+bindsym $mod+b splith
+bindsym $mod+s layout stacking
+bindsym $mod+w layout tabbed
+bindsym $mod+e layout toggle split
+bindsym $mod+space floating toggle
+bindsym $mod+Shift+space focus mode_toggle
+
+# resize
+mode "resize" {
+    bindsym h resize shrink width 10px
+    bindsym j resize grow height 10px
+    bindsym k resize shrink height 10px
+    bindsym l resize grow width 10px
+    bindsym Escape mode "default"
+}
+bindsym $mod+r mode "resize"
+
+# ---------- fn keys ----------
+bindsym XF86AudioRaiseVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+
+bindsym XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+bindsym XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym XF86MonBrightnessUp exec brightnessctl set +5%
+bindsym XF86MonBrightnessDown exec brightnessctl set 5%-
+
+# screenshot
+bindsym Print exec grim ~/screenshots/$(date +%Y%m%d_%H%M%S).png
+bindsym $mod+Print exec grim -g "$(slurp)" ~/screenshots/$(date +%Y%m%d_%H%M%S).png
+
+# lock
+bindsym $mod+Escape exec swaylock -c 262626
+
+# ---------- appearance ----------
+default_border pixel 1
+default_floating_border pixel 1
+gaps inner 4
+gaps outer 0
+smart_gaps on
+smart_borders on
+
+# class                 border  bg      text    indicator child_border
+client.focused          #525252 #262626 #d4d4d4 #525252   #525252
+client.unfocused        #262626 #262626 #737373 #262626   #262626
+client.focused_inactive #262626 #262626 #737373 #262626   #262626
+
+font pango:Manrope 10
+
+# ---------- idle + lock ----------
+exec swayidle -w \
+    timeout 300 'swaylock -c 262626' \
+    timeout 600 'swaymsg "output * power off"' \
+    resume 'swaymsg "output * power on"' \
+    before-sleep 'swaylock -c 262626'
+
+# ---------- blue light ----------
+exec wlsunset -l 19.0 -L 72.8 -t 3500
+
+# ---------- bar ----------
+bar {
+    swaybar_command waybar
+}
+
+# ---------- notifications ----------
+exec mako
+
+# ---------- auto-mount ----------
+exec udiskie --tray
+
+# ---------- kanshi (external displays) ----------
+exec kanshi
+
+# ---------- startup ----------
+exec ~/.local/bin/ohm-startup

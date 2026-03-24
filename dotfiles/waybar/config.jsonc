@@ -1,0 +1,54 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 28,
+  "spacing": 0,
+
+  "modules-left": ["sway/workspaces"],
+  "modules-center": [],
+  "modules-right": ["cpu", "memory", "network", "backlight", "battery", "clock"],
+
+  "sway/workspaces": {
+    "format": "{name}",
+    "disable-scroll": true
+  },
+
+  "cpu": {
+    "format": "cpu {usage}%",
+    "interval": 5
+  },
+
+  "memory": {
+    "format": "mem {percentage}%",
+    "interval": 5
+  },
+
+  "network": {
+    "format-wifi": "{essid} {signalStrength}%",
+    "format-ethernet": "eth",
+    "format-disconnected": "offline",
+    "interval": 10
+  },
+
+  "backlight": {
+    "format": "bl {percent}%",
+    "scroll-step": 5
+  },
+
+  "battery": {
+    "format": "{capacity}% {icon}",
+    "format-charging": "{capacity}% +",
+    "format-icons": ["", "", "", "", ""],
+    "states": {
+      "warning": 20,
+      "critical": 10
+    },
+    "interval": 30
+  },
+
+  "clock": {
+    "format": "{:%H:%M}",
+    "format-alt": "{:%a %d %b}",
+    "tooltip-format": "{:%Y-%m-%d %H:%M}"
+  }
+}

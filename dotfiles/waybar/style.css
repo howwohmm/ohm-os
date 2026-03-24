@@ -1,0 +1,42 @@
+/* ohm os waybar — quiet dark */
+
+* {
+  font-family: "Manrope", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: #d4d4d4;
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+}
+
+window#waybar {
+  background-color: #1a1a1a;
+}
+
+#workspaces button {
+  padding: 0 8px;
+  color: #737373;
+  background: transparent;
+}
+
+#workspaces button.focused {
+  color: #d4d4d4;
+}
+
+#workspaces button.urgent {
+  color: #e55050;
+}
+
+#cpu, #memory, #network, #backlight, #battery, #clock {
+  padding: 0 8px;
+  color: #737373;
+}
+
+#battery.warning {
+  color: #e5a050;
+}
+
+#battery.critical {
+  color: #e55050;
+}
