@@ -1,9 +1,15 @@
 #!/bin/bash
-# ohm os startup — launches the three core apps
+# ohm os startup — runs inside sway on login
 
-# workspace 1: claude code terminal
+# start pipewire (audio)
+pipewire &
+wireplumber &
+
+sleep 1
+
+# workspace 1: terminal
 swaymsg "workspace 1:code"
-foot -e zsh -c 'echo "ohm os ready. type claude to start." && exec zsh' &
+foot &
 
 sleep 1
 
@@ -13,11 +19,11 @@ obsidian &
 
 sleep 2
 
-# workspace 3: notion via firefox
+# workspace 3: notion
 swaymsg "workspace 3:web"
 firefox --new-window "https://notion.so" &
 
 sleep 1
 
-# return to code workspace
+# back to code
 swaymsg "workspace 1:code"
