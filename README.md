@@ -4,19 +4,19 @@ a custom linux built from scratch for the hp 245 g5 (amd a6-7310, 8gb ram).
 
 three apps. three workspaces. nothing else.
 
-1. **code** — foot terminal + claude code
-2. **notes** — obsidian
-3. **web** — firefox (notion, etc)
+1. **code**: foot terminal + claude code
+2. **notes**: obsidian
+3. **web**: firefox (notion, etc)
 
-## what's in the box
+## what is in the box
 
 - custom linux kernel compiled for the exact hp 245 g5 hardware
 - minimal glibc userspace (no systemd, no dbus bloat beyond what sway needs)
 - runit init (3 services: sway, dhcpcd, sshd)
 - sway wayland compositor
-- foot terminal, firefox, obsidian, node.js — prebuilt binaries, no compilation
-- quiet dark theme throughout
-- boots in <5 seconds to luks prompt, <10 seconds to sway
+- foot terminal, firefox, obsidian, node.js: prebuilt binaries, no compilation
+
+quiet dark theme throughout. boots in <5 seconds to luks prompt, <10 seconds to sway.
 
 ## hardware
 
@@ -34,7 +34,7 @@ run on any x86_64 linux machine:
 sudo ./build.sh
 ```
 
-outputs `ohm-os.img` — dd it to the ssd.
+the build outputs `ohm-os.img`. dd it to the ssd.
 
 ## install
 
